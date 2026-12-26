@@ -1,69 +1,68 @@
-// makefun-cat-bakery-1226pm — entry validator / exporter
-// Competition: A Cat Secretly Running a Christmas Bakery: Picture Contest
-// Slug: u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf
-// Validates entry.jpg and copies it to the make.fun output directory.
+// A Cat Secretly Running a Christmas Bakery — make.fun entry packager.
+// Copies entry.jpg (next to this file) into MAKEFUN_OUTPUT_DIR (default
+// output/), after validating that it is a 1024x1024 JPEG. Prints JSON.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = join(here, "entry.jpg");
+const outputDir = resolve(process.env.MAKEFUN_OUTPUT_DIR || join(here, "output"));
+const destination = join(outputDir, "entry.jpg");
 
-if (!existsSync(source)) {
-  console.error(JSON.stringify({ ok: false, error: "entry.jpg not found", source }));
+function fail(message) {
+  console.error(JSON.stringify({ ok: false, error: message }));
   process.exit(1);
 }
 
-const size = statSync(source).size;
-if (size <= 10_000) {
-  console.error(JSON.stringify({ ok: false, error: "entry.jpg too small", size }));
-  process.exit(1);
+if (!existsSync(source)) fail(`entry.jpg not found next to main.ts: ${source}`);
+
+const buf = readFileSync(source);
+if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) {
+  fail("entry.jpg is not a JPEG: missing FF D8 start-of-image marker");
 }
 
-const bytes = readFileSync(source);
-const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-if (!isJpeg) {
-  console.error(JSON.stringify({ ok: false, error: "entry.jpg is not a JPEG" }));
-  process.exit(1);
-}
-
-// Parse JPEG SOF0/SOF2 segment for pixel dimensions (no external deps).
-function jpegDimensions(buf: Buffer): { width: number; height: number } | null {
-  let offset = 2;
-  while (offset + 9 < buf.length) {
-    if (buf[offset] !== 0xff) return null;
-    const marker = buf[offset + 1];
-    const length = buf.readUInt16BE(offset + 2);
-    if (marker === 0xc0 || marker === 0xc2) {
-      return { height: buf.readUInt16BE(offset + 5), width: buf.readUInt16BE(offset + 7) };
-    }
-    offset += 2 + length;
+// Walk JPEG segments to the Start Of Frame (SOF0/SOF1/SOF2) for dimensions.
+let width = 0;
+let height = 0;
+let offset = 2;
+while (offset + 9 < buf.length) {
+  if (buf[offset] !== 0xff) fail(`corrupt JPEG: expected marker at byte ${offset}`);
+  const marker = buf[offset + 1];
+  if (marker === 0xd9) break; // end of image
+  if (marker >= 0xd0 && marker <= 0xd7) { offset += 2; continue; } // restart markers, no payload
+  const segmentLength = buf.readUInt16BE(offset + 2);
+  if (segmentLength < 2) fail(`corrupt JPEG: bad segment length at byte ${offset}`);
+  if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+    height = buf.readUInt16BE(offset + 5);
+    width = buf.readUInt16BE(offset + 7);
+    break;
   }
-  return null;
+  offset += 2 + segmentLength;
+}
+if (!width || !height) fail("could not read JPEG dimensions: no SOF segment found");
+if (width !== 1024 || height !== 1024) {
+  fail(`expected a 1024x1024 image, got ${width}x${height}`);
 }
 
-const dimensions = jpegDimensions(bytes);
-if (!dimensions || dimensions.width !== 1024 || dimensions.height !== 1024) {
-  console.error(
-    JSON.stringify({ ok: false, error: "entry.jpg must be 1024x1024", dimensions }),
-  );
-  process.exit(1);
-}
-
-const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? join(here, "output"));
-mkdirSync(outDir, { recursive: true });
-const destination = join(outDir, "entry.jpg");
+mkdirSync(outputDir, { recursive: true });
 copyFileSync(source, destination);
 
-console.log(
-  JSON.stringify({
-    ok: true,
-    entry: "makefun-cat-bakery-1226pm",
-    slug: "u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf",
-    destination,
-    bytes: size,
-    width: dimensions.width,
-    height: dimensions.height,
-    format: "jpeg",
-  }),
-);
+// Verify the copy landed intact: same byte size as the validated source.
+const sourceBytes = buf.length;
+const outputBytes = statSync(destination).size;
+if (outputBytes !== sourceBytes) {
+  fail(`copy verification failed: source is ${sourceBytes} bytes but ${destination} is ${outputBytes} bytes; re-run or check disk space/permissions for ${outputDir}`);
+}
+
+console.log(JSON.stringify({
+  ok: true,
+  title: "A Cat Secretly Running a Christmas Bakery",
+  source,
+  destination,
+  format: "jpeg",
+  width,
+  height,
+  bytes: outputBytes,
+  sizeVerified: true,
+}, null, 2));

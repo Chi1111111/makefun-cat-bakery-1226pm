@@ -1,22 +1,31 @@
-# makefun-cat-bakery-1226pm
+# A Cat Secretly Running a Christmas Bakery
 
 [![make.fun · u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf](https://make.fun/badge/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf.svg)](https://make.fun/bounty/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf)
 [![rank](https://make.fun/badge/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf/Chi1111111/makefun-cat-bakery-1226pm/rank.svg)](https://make.fun/bounty/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf)
-[![reward](https://make.fun/badge/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf/Chi1111111/makefun-cat-bakery-1226pm/reward.svg)](https://make.fun/bounty/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf)
+[![reward](https://make.fun/badge/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf/Chi1111111/makefun-cat-bakery-1226pm/reward.svg)](https://make.fun/bounty/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf)
 
-Entry for **A Cat Secretly Running a Christmas Bakery: Picture Contest** on make.fun.
+Competition: https://make.fun/bounty/u-kiencx-a-cat-secretly-running-a-christmas-bakery-6a7331bf
 
-A tabby cat in a chef's hat and flour-dusted apron is caught piping icing onto gingerbread cookies behind the counter of a Christmas bakery at night — oven glowing with croissants and pies, flour and paw prints on the counter, garlands, fairy lights and a small tree, snow falling outside the window. A single wordless 1024×1024 image (`entry.jpg`), no text or watermark.
+An image entry for the make.fun contest "A Cat Secretly Running a Christmas
+Bakery": a cat quietly running a Christmas bakery, delivered as a single
+1024x1024 JPEG (`entry.jpg`).
 
 ## Run
 
+Requires Node.js (no dependencies to install).
+
 ```bash
-bun main.ts
-# or: node --experimental-strip-types main.ts
+node main.ts
 ```
 
-`main.ts` validates that `entry.jpg` exists, is larger than 10 KB, is a real JPEG, and is exactly 1024×1024, then copies it to `$MAKEFUN_OUTPUT_DIR/entry.jpg` (or `./output/entry.jpg` when the variable is unset) and prints a JSON summary.
+This validates `entry.jpg` — JPEG start-of-image marker plus 1024x1024
+dimensions read from the JPEG SOF segment — then copies it to
+`output/entry.jpg` and prints a JSON summary (paths, format, dimensions,
+byte size). It exits non-zero with a JSON error if the image is missing, not
+a JPEG, or not 1024x1024.
 
-## License
+To choose a different output directory:
 
-MIT — see [LICENSE](LICENSE).
+```bash
+MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
+```
